@@ -84,6 +84,30 @@ cmp testdata/bom.json "$work/restored/working.json"
 
 The original is preserved. Low-level `apply` bundles stay separate from interactive history. See the [repair facts reference](../internal/repair/README.md) for method-specific inputs.
 
+## Validate an SPDX 2.3 file
+
+This short check uses the bundled SPDX 2.3 synthetic fixtures and runs independently of the repair tutorial above.
+
+```sh
+./ehbom inspect testdata/spdx-valid.json
+```
+
+The overview reports `SPDX 2.3 JSON` with `Authors: Synthetic Lab` and `Components: 1` (`training-codec@2.4.1`). The default Format profile checks structure and schema validity only, exiting `0` (`FORMAT VALID`, `NOT_APPLICABLE` for policy profiles).
+
+Compare the valid fixture against one missing a required field:
+
+```sh
+./ehbom validate testdata/spdx-valid.json
+echo "exit: $?"
+./ehbom validate testdata/spdx-invalid.json
+echo "exit: $?"
+```
+
+- `testdata/spdx-valid.json` returns `ALLOW` (`FORMAT VALID`) with exit code `0`.
+- `testdata/spdx-invalid.json` returns `BLOCK` (`FORMAT INVALID`) with exit code `1` because `/creationInfo/created` (line 7, column 19) is missing (`Required property "created" was not found.`).
+
+A Format pass confirms that the document conforms to the SPDX 2.3 JSON format and schema rules supported by this build; it does not evaluate external documents or policy profiles (use `--profile all` for CISA, BSI, and CRA checks).
+
 ## Troubleshooting
 
 If the format check passes but the full assessment blocks delivery, compare the profiles you selected. A document can be well formed and still lack the product identity or dependency evidence a profile requires. See [common SBOM validation errors](https://embedharbor.com/guides/common-sbom-validation-errors/?utm_source=github&utm_medium=referral&utm_campaign=ehbom&utm_content=walkthrough_errors) for examples.
