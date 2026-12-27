@@ -52,6 +52,25 @@ func TestOverviewFixtures(t *testing.T) {
 	}
 }
 
+func TestOverviewDependencyLists(t *testing.T) {
+	const doc = `{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,
+		"components":[{"type":"application","name":"app","bom-ref":"app"}],
+		"dependencies":[`
+	for _, tc := range []struct {
+		name, entry, want string
+	}{
+		{"omitted", `{"ref":"app"}`, "Dependencies Not declared"},
+		{"empty", `{"ref":"app","dependsOn":[]}`, "Dependencies 0 declared links"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := reviewText(t, []byte(doc+tc.entry+`]}`))
+			if !strings.Contains(strings.Join(strings.Fields(out), " "), tc.want) {
+				t.Errorf("missing %q in %s", tc.want, out)
+			}
+		})
+	}
+}
+
 func TestFindingsIncludeEvidenceAndNextSteps(t *testing.T) {
 	out := reviewText(t, read(t, "../../testdata/author.json"), "all")
 	for _, part := range []string{"FAILED  1.3  SBOM author", "missing or invalid declaration", "/metadata/authors", "Record the person or organization", "/components/0/manufacturer", "Declare the component creator", "CRA-003  Product identification", "Declare the product subject", "NOT_ASSESSED (10)"} {
