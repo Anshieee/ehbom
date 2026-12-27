@@ -1,0 +1,16 @@
+{
+  "kind": "facts",
+  "contractVersion": 1,
+  "synthetic": true,
+  "sourceSha256": "79dbabcb0d0b643ad18441ff39b80e1f0615667ab2e8462cf1bbd2ef9c20d305",
+  "target": {
+    "pointer": "/components/0/version",
+    "componentRef": "usb"
+  },
+  "record": {
+    "buildId": "build-142",
+    "reference": "synthetic-build-manifest"
+  },
+  "value": "1.0",
+  "origin": "USER_SUPPLIED_UNVERIFIED"
+}

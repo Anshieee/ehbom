@@ -1,0 +1,27 @@
+name: Feature proposal
+description: Suggest a concrete improvement to the offline CLI.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use invented examples only. Keep private data and security-sensitive details out of public issues.
+        For open-ended questions, start a [discussion](https://github.com/EmbedHarbor/ehbom/discussions).
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow, who uses it and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change?
+      description: Give a sample command, expected result or small synthetic scenario.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and alternatives
+      description: Mention any workaround, standard, scripting dependency or compatibility risk worth considering.

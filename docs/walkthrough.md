@@ -1,0 +1,85 @@
+# From BLOCK to ALLOW and back
+
+Run from a fresh clone after [building the CLI](../README.md#try-it-in-a-minute). All answers on this page are synthetic. They describe one invented application that directly uses `sample@1.0.0`.
+
+```sh
+./ehbom inspect testdata/author.json
+./ehbom validate testdata/author.json --profile all
+./ehbom fix testdata/author.json --interactive
+```
+
+The validation intentionally exits 1. In the interactive menu, choose `1,3-8,10,13`. Numbers depend on the document and build. Match the labels before entering the answers.
+
+| Prompt | Answer for this example |
+| --- | --- |
+| SBOM author | `HP` |
+| Tool version | `2.4.0` |
+| Creation time | `2026-01-01T00:00:00Z` |
+| Lifecycle phase | `build` |
+| Component manufacturer | `Sample Labs` |
+| Component declared license | `MIT` |
+| SBOM creator contact | `sbom@example.invalid` |
+| Component manufacturer contact | `component@example.invalid` |
+| Product type | `application` |
+| Product name | `demo-app` |
+| Product version | `1.0.0` |
+| New product reference | `app` |
+| Product PURL | `pkg:generic/demo-app@1.0.0` |
+| Product manufacturer | `Sample Labs` |
+| Manufacturer contact | `product@example.invalid` |
+| Producer's declared license | `MIT` |
+| Concluded distribution license | `MIT` |
+| Direct dependency references | `sample` |
+| Overall dependency coverage | `complete` |
+| Confirm the direct list | `y` |
+
+The new subject links `app` to `sample`. The two license roles are independent. Overall coverage and confirmation of the direct list are separate questions. Only enter `[]` when you know the product has no direct dependencies. Leave an answer blank to cancel the batch.
+
+Review the additions to `metadata.component`, `dependencies` and `compositions`, the changes to the original component and the increment from revision 1 to 2. Answer `y` to apply once. Check the saved paths before continuing.
+
+```sh
+./ehbom validate author.fixed.json --profile all --details independent.json
+./ehbom history
+```
+
+You should see ALLOW. CRA passes all five checks. CISA still has nine unassessed items. BSI still has ten unassessed items and three warnings. Adding `--strict` will block this unsigned example.
+
+Set the shell variable `bundle` to the exact path printed beside Bundle. Use a new directory for each run or choose unused report names.
+
+```sh
+read -r bundle
+./ehbom reassess testdata/author.json --bundle "$bundle" --details rechecked.json
+./ehbom compare "$bundle/after.json" independent.json
+./ehbom compare "$bundle/after.json" rechecked.json
+./ehbom undo --last
+cmp testdata/author.json "$bundle/../restored/working.json"
+./ehbom validate "$bundle/../restored/working.json" --profile all
+```
+
+Both comparisons should return MATCH. The byte comparison should exit 0. The last command returns BLOCK and exits 1, just like the first check.
+
+## Review a plan in automation
+
+This second example uses a separate file missing a component name. It runs the format checks only.
+
+```sh
+work=$(mktemp -d)
+./ehbom plan testdata/bom.json --facts testdata/facts.json --out "$work/plan.json"
+./ehbom preview "$work/plan.json"
+```
+
+Review the source, facts, expected old values, intended edits and output digest. After review, run the next block and enter the approved `approvalSha256` when prompted. Never let untrusted input approve its own plan.
+
+```sh
+read -r approval
+./ehbom apply testdata/bom.json --facts testdata/facts.json \
+  --plan "$work/plan.json" --accept-plan "$approval" --out-dir "$work/result"
+./ehbom reassess testdata/bom.json --bundle "$work/result"
+./ehbom validate "$work/result/revised.json" --lock "$work/result/after.lock.json" --details "$work/check.json"
+./ehbom compare "$work/result/after.json" "$work/check.json"
+./ehbom report "$work/check.json" --out "$work/report.html"
+./ehbom undo testdata/bom.json --bundle "$work/result" --out-dir "$work/restored"
+cmp testdata/bom.json "$work/restored/working.json"
+```
+
+The original is preserved. Low-level `apply` bundles stay separate from interactive history. See the [repair facts reference in Chinese](../internal/repair/README.md) for method-specific inputs.

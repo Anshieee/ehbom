@@ -1,0 +1,16 @@
+{
+  "kind": "facts",
+  "contractVersion": 1,
+  "synthetic": true,
+  "sourceSha256": "eae99492ee10ca481fe1e8cae2f4550a3c5d53c2e1987fe8ccff233cb58a18b7",
+  "target": {
+    "pointer": "/components/0/name",
+    "componentRef": "codec-4"
+  },
+  "record": {
+    "buildId": "build-142",
+    "reference": "synthetic-build-manifest"
+  },
+  "value": "lumen-codec",
+  "origin": "USER_SUPPLIED_UNVERIFIED"
+}

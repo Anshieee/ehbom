@@ -1,0 +1,19 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 7,
+  "metadata": {
+    "component": {
+      "type": "firmware",
+      "name": "Synthetic training unit",
+      "version": "0.1.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "codec-4",
+      "version": "2.4.1"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+name: CLI bug or incorrect assessment
+description: Report a reproducible problem with a command, rule or repair.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** Use only synthetic data. Leave out real SBOMs, private package names, credentials, local paths, reports and repair bundles.
+        [Report security vulnerabilities privately](https://github.com/EmbedHarbor/ehbom/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Version and platform
+      description: Include the output of `ehbom version`, operating system and CPU architecture.
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Affected format, profile and rule
+      description: For an assessment issue, include the document version and rule ID if known.
+      placeholder: CycloneDX 1.6 JSON, CRA, CRA-005
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the command, flags and relevant answers. Prefer a bundled fixture or a minimal invented example.
+      placeholder: |
+        ./ehbom validate testdata/author.json --profile all
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened?
+      description: Describe the result, including the exit code and only the relevant lines of sanitized output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: For a rule disagreement, a link to the relevant specification section helps.
+    validations:
+      required: true

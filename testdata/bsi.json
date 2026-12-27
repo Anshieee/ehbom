@@ -1,0 +1,1 @@
+{"bomFormat":"CycloneDX","specVersion":"1.6","version":2,"components":[{"bom-ref":"pkg","type":"library","name":"mod","version":"1","purl":"pkg:npm/mod@1","externalReferences":[{"type":"bom","url":"https://example.invalid/bom"}]}]}

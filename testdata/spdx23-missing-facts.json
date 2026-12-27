@@ -1,0 +1,16 @@
+{
+  "kind": "facts",
+  "contractVersion": 1,
+  "synthetic": true,
+  "sourceSha256": "6c1145d8267cee4f8f73e654fbb3b55a1e30a777bda5ff084d98d357c9d918e6",
+  "target": {
+    "pointer": "/packages/0/versionInfo",
+    "componentRef": "SPDXRef-Training"
+  },
+  "record": {
+    "buildId": "build-142",
+    "reference": "synthetic-build-manifest"
+  },
+  "value": "1.0",
+  "origin": "USER_SUPPLIED_UNVERIFIED"
+}

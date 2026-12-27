@@ -1,0 +1,16 @@
+{
+  "kind": "facts",
+  "contractVersion": 1,
+  "synthetic": true,
+  "sourceSha256": "63acf663f6820d2d245a5db6f2d1dc4e65c9717744dbdc3ef57f5ce42c5283a5",
+  "target": {
+    "pointer": "/@graph/3/software_packageVersion",
+    "componentRef": "urn:test:pkg"
+  },
+  "record": {
+    "buildId": "build-142",
+    "reference": "synthetic-build-manifest"
+  },
+  "value": "1.0",
+  "origin": "USER_SUPPLIED_UNVERIFIED"
+}

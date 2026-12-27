@@ -1,0 +1,4 @@
+* text=auto eol=lf
+internal/format/schemas/** -text
+testdata/** -text
+licenses/** -text

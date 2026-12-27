@@ -1,0 +1,16 @@
+{
+  "kind": "facts",
+  "contractVersion": 1,
+  "synthetic": true,
+  "sourceSha256": "96c82d4c201623d90e31e0c64ae4521bb39deb1ebf4cd40efa23800ba67edc1e",
+  "target": {
+    "pointer": "/metadata/authors/0/name",
+    "componentRef": null
+  },
+  "record": {
+    "buildId": "build-142",
+    "reference": "synthetic-build-manifest"
+  },
+  "value": "HP",
+  "origin": "USER_SUPPLIED_UNVERIFIED"
+}

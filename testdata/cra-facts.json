@@ -1,0 +1,16 @@
+{
+  "kind": "facts",
+  "contractVersion": 1,
+  "synthetic": true,
+  "sourceSha256": "55721a3072faa2f7dc8b2e86f31a2608d3d893d53c1b987a62f67656306d5f33",
+  "target": {
+    "pointer": "/dependencies/0/dependsOn/0",
+    "componentRef": null
+  },
+  "record": {
+    "buildId": "build-142",
+    "reference": "synthetic-build-manifest"
+  },
+  "value": "real",
+  "origin": "USER_SUPPLIED_UNVERIFIED"
+}

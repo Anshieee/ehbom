@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and design discussions
+    url: https://github.com/EmbedHarbor/ehbom/discussions
+    about: Ask how to use a command or compare approaches to a larger change.
+  - name: Report a security vulnerability privately
+    url: https://github.com/EmbedHarbor/ehbom/security/advisories/new
+    about: Send a private report to the maintainers without exposing sensitive details.

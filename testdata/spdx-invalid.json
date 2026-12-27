@@ -1,0 +1,31 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Synthetic gateway example",
+  "documentNamespace": "https://example.invalid/spdx/ehbom-lab-142",
+  "creationInfo": {
+    "creators": [
+      "Organization: Synthetic Lab"
+    ]
+  },
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Training",
+      "name": "training-codec",
+      "versionInfo": "2.4.1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-Training"
+    }
+  ]
+}

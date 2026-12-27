@@ -1,0 +1,22 @@
+{
+  "kind": "facts",
+  "contractVersion": 2,
+  "synthetic": true,
+  "sourceSha256": "95ff9ba9209300847c381401cbee2461073082350e148ba169ca08c37519f8f2",
+  "target": {
+    "pointer": "/components/0",
+    "componentRef": "pkg"
+  },
+  "record": {
+    "buildId": "build-142",
+    "reference": "synthetic-build-manifest"
+  },
+  "value": {
+    "confirmedRedundant": true,
+    "fields": [
+      "purl"
+    ]
+  },
+  "origin": "USER_SUPPLIED_UNVERIFIED",
+  "method": "REMOVE_REDUNDANT_FIELDS"
+}
