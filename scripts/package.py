@@ -73,6 +73,10 @@ def main():
         source = ROOT / name
         if name not in tracked or source.resolve() != source or not source.is_file():
             raise SystemExit(f"Invalid release input {name}")
+        if name.endswith(".md") and re.search(
+            r"[\u3400-\u9fff\uf900-\ufaff]|zh[-_]CN", source.read_text(encoding="utf-8"), re.I
+        ):
+            raise SystemExit(f"Review release documentation for English-only publication: {name}")
         assets.append((name, source))
     with tempfile.TemporaryDirectory(prefix=".package-", dir=ROOT) as tmp:
         work = Path(tmp)
