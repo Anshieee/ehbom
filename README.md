@@ -6,11 +6,37 @@
 
 **Inspect and repair a software bill of materials offline.** ehbom is a Go CLI for CycloneDX JSON and SPDX JSON / JSON-LD. It shows which declarations are missing, asks for facts you can verify and previews the proposed changes. Each approved batch produces one revision with a receipt. Reassess it under the original settings or undo the batch to recover the original bytes.
 
-No account or network connection is required at runtime. The current build is a developer preview for macOS and Linux.
+No account or network connection is required at runtime.
+
+## Install
+
+**Homebrew on macOS and Linux** (Apple Silicon, Arm64 or x86-64)
+
+```sh
+brew install embedharbor/tap/ehbom
+ehbom version
+brew test embedharbor/tap/ehbom
+```
+
+The test runs a complete repair and undo with the bundled synthetic SBOM. Find it at `$(brew --prefix ehbom)/share/ehbom/testdata/author.json`.
+
+**Windows** (x64 or Arm64)
+
+Choose the `windows-amd64.zip` or `windows-arm64.zip` asset under [Releases](https://github.com/EmbedHarbor/ehbom/releases). [Verify the download](docs/releasing.md), extract it and open PowerShell in the extracted `ehbom` directory.
+
+```powershell
+.\ehbom.exe version
+.\ehbom.exe inspect .\testdata\author.json
+.\ehbom.exe fix .\testdata\author.json --interactive
+```
+
+Use a local drive with Windows access controls and an existing `%APPDATA%` directory for repair history. Choose ordinary directories without junctions or symlinks. The optional automated demo uses PowerShell 7 and runs with `./conformance/allow.ps1`.
+
+**Direct downloads** for macOS and Linux are available as tarballs. Each stable release includes [Sigstore signatures and verification steps](docs/releasing.md). Apple notarization and Windows Authenticode are unavailable. Your OS may display a trust prompt.
 
 ## Try it in a minute
 
-For a prebuilt CLI, see [Releases](https://github.com/EmbedHarbor/ehbom/releases). To build from source, use Go 1.27.4 or later. The first build may download the pinned Go modules.
+Run the commands below in the extracted archive, or build from source with Go 1.27.4 or later. The first build may download the pinned Go modules.
 
 ```sh
 git clone https://github.com/EmbedHarbor/ehbom.git
@@ -77,7 +103,7 @@ Every command has its own help, for example `./ehbom fix --help`.
 
 ## Join the project
 
-A useful first contribution is a small synthetic example that exposes an ambiguous diagnostic. Include the command you ran, the actual result and the relevant specification section. [Ask a question](https://github.com/EmbedHarbor/ehbom/discussions), [report a bug](https://github.com/EmbedHarbor/ehbom/issues/new/choose) or read the [roadmap](docs/roadmap.md).
+[Pick a good first issue](https://github.com/EmbedHarbor/ehbom/labels/good%20first%20issue). A useful first contribution is a small synthetic example that exposes an ambiguous diagnostic. Include the command you ran, the actual result and the relevant specification section. [Ask a question](https://github.com/EmbedHarbor/ehbom/discussions), [report a bug](https://github.com/EmbedHarbor/ehbom/issues/new/choose) or read the [roadmap](docs/roadmap.md).
 
 - [Contributing and tests](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md)
 - [Report a vulnerability privately](SECURITY.md) · [Build release archives](docs/releasing.md)

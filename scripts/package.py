@@ -1,4 +1,4 @@
-"""Build reproducible preview archives with a small, explicit file list."""
+"""Build reproducible release archives with a small, explicit file list."""
 
 import gzip
 import hashlib
@@ -8,6 +8,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "dist"
@@ -17,10 +18,12 @@ ASSETS = (
     "internal/format/NOTICE.md", "internal/format/Apache-2.0.txt",
     "internal/repair/README.md", "docs/walkthrough.md", "docs/scope.md",
     "docs/roadmap.md", "docs/releasing.md",
-    "conformance/allow.sh", "testdata/author.json", "testdata/bom.json",
+    "conformance/allow.sh", "conformance/allow.ps1",
+    "testdata/author.json", "testdata/bom.json",
     "testdata/facts.json", "testdata/author-facts.json",
 )
-TARGETS = ("darwin-arm64", "darwin-amd64", "linux-arm64", "linux-amd64")
+TARGETS = ("darwin-arm64", "darwin-amd64", "linux-arm64", "linux-amd64",
+           "windows-arm64", "windows-amd64")
 
 
 def package(target, version, binary, assets, work):
@@ -32,6 +35,15 @@ def package(target, version, binary, assets, work):
          "-ldflags=-s -w -buildid=", "-o", binary, "./cmd/ehbom"],
         cwd=ROOT, env=env, check=True,
     )
+    if system == "windows":
+        artifact = work / f"ehbom-{version}-{target}.zip"
+        with zipfile.ZipFile(artifact, "x") as archive:
+            for name, source in [("ehbom.exe", binary), *assets]:
+                info = zipfile.ZipInfo(f"ehbom/{name}")
+                info.create_system = 3
+                info.external_attr = (0o100755 if name == "ehbom.exe" else 0o100644) << 16
+                archive.writestr(info, source.read_bytes(), zipfile.ZIP_DEFLATED, 9)
+        return artifact
     artifact = work / f"ehbom-{version}-{target}.tar.gz"
     with artifact.open("xb") as out, gzip.GzipFile(
         filename="", mode="wb", fileobj=out, mtime=0
@@ -71,7 +83,7 @@ def main():
             lines.append(f"{digest}  {path.name}\n")
             print(path.name, flush=True)
         (work / "ehbom").unlink()
-        (work / "SHA256SUMS").write_text("".join(lines), encoding="ascii")
+        (work / "SHA256SUMS").write_text("".join(lines), encoding="ascii", newline="\n")
         work.rename(OUTPUT)
 
 

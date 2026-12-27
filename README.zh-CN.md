@@ -1,12 +1,36 @@
 # ehbom
 
-[English](README.md) · [贡献指南](CONTRIBUTING.md) · [社区讨论](https://github.com/EmbedHarbor/ehbom/discussions)
+[English](README.md) · [贡献指南](CONTRIBUTING.md) · [新手任务](https://github.com/EmbedHarbor/ehbom/labels/good%20first%20issue) · [社区讨论](https://github.com/EmbedHarbor/ehbom/discussions)
 
 ehbom 是一款离线 SBOM 校验和修复命令行工具，支持 CycloneDX 1.4 至 1.7 JSON、SPDX 2.3 JSON 和 3.0.1 JSON-LD。用它查看清单、选择校验范围、逐项补充已核实的事实、统一预览修复、复验并撤销。运行时无需账号、网络或后台服务。
 
+## 安装
+
+macOS 和 Linux 的 Arm64、x86-64 用户可通过 Homebrew 安装。第三条命令在临时目录里用内置样本完成修复、复验和撤销。
+
+```sh
+brew install embedharbor/tap/ehbom
+ehbom version
+brew test embedharbor/tap/ehbom
+```
+
+安装后用 `ehbom` 调用命令。示例文件位于 `$(brew --prefix ehbom)/share/ehbom/testdata/author.json`。
+
+Windows 用户请在[正式发布页](https://github.com/EmbedHarbor/ehbom/releases)选择 x64 对应的 `windows-amd64.zip` 或 Arm64 对应的 `windows-arm64.zip`。按[验签说明](docs/releasing.md)核对下载文件，解压后在 `ehbom` 目录打开 PowerShell。
+
+```powershell
+.\ehbom.exe version
+.\ehbom.exe inspect .\testdata\author.json
+.\ehbom.exe fix .\testdata\author.json --interactive
+```
+
+修复时请使用支持 Windows 访问控制的本地磁盘，确保 `%APPDATA%` 目录存在，工作路径避开符号链接和目录联接。PowerShell 7 用户可运行 `./conformance/allow.ps1` 自动验收。
+
+macOS 和 Linux 也可下载对应的 tar.gz 压缩包。正式版提供 GitHub Actions 身份绑定的 Sigstore 签名，未做 Apple 公证或 Windows Authenticode 签名，系统仍可能显示信任提示。
+
 ## 从源码构建
 
-支持 macOS 和 Linux。需要 Go 1.27.4 或更高版本。首次构建可能需要联网下载 Go 依赖。
+需要 Go 1.27.4 或更高版本。首次构建可能需要联网下载 Go 依赖。
 
 ```sh
 git clone https://github.com/EmbedHarbor/ehbom.git
@@ -19,7 +43,7 @@ CGO_ENABLED=0 go build -trimpath -o ehbom ./cmd/ehbom
 
 ## 快速上手
 
-在源码仓库根目录或对应系统的二进制压缩包解压目录中运行以下示例。命令行版本为开发预览版。
+在源码仓库根目录或对应系统的二进制压缩包解压目录中运行以下示例。
 
 ```sh
 ./ehbom inspect testdata/author.json

@@ -20,7 +20,7 @@ import (
 
 type object = c.Object
 
-const Version = "0.1.0-dev.1"
+const Version = "0.1.0"
 const limits = "bytes=20000000,items=20000,components=20000,dependencies=100000,tokens=700000,depth=100,string=1000000,key=1024,number=256,findings=100"
 
 var (

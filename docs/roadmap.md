@@ -1,6 +1,6 @@
 # Project direction
 
-The first milestone is a repeatable offline workflow for examining, correcting and rechecking a single SBOM. We welcome feedback on the developer preview.
+The first milestone is a repeatable offline workflow for examining, correcting and rechecking a single SBOM. We welcome examples of confusing diagnostics or hard-to-follow prompts on macOS, Linux and Windows.
 
 ## Good first contributions
 
