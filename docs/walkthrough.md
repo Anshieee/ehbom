@@ -83,3 +83,7 @@ cmp testdata/bom.json "$work/restored/working.json"
 ```
 
 The original is preserved. Low-level `apply` bundles stay separate from interactive history. See the [repair facts reference](../internal/repair/README.md) for method-specific inputs.
+
+## Troubleshooting
+
+If the format check passes but the full assessment blocks delivery, compare the profiles you selected. A document can be well formed and still lack the product identity or dependency evidence a profile requires. See [common SBOM validation errors](https://embedharbor.com/guides/common-sbom-validation-errors/?utm_source=github&utm_medium=referral&utm_campaign=ehbom&utm_content=walkthrough_errors) for examples.

@@ -8,6 +8,12 @@
 
 No account or network connection is required at runtime.
 
+[![Condensed preview of nine repairs, one approval and an undo](docs/media/ehbom-demo-preview.gif)](https://raw.githubusercontent.com/EmbedHarbor/ehbom/main/docs/media/ehbom-demo-45s.mp4)
+
+[Watch the 45-second demo (MP4, 3.1 MB)](https://raw.githubusercontent.com/EmbedHarbor/ehbom/main/docs/media/ehbom-demo-45s.mp4) · [Follow the same steps in text](docs/walkthrough.md)
+
+The silent demo uses excerpts from a real run on the synthetic `testdata/author.json` sample. It condenses the prompts and shows the byte comparison after undo.
+
 ## Install
 
 **Homebrew on macOS and Linux** (Apple Silicon, Arm64 or x86-64)
@@ -33,6 +39,8 @@ Choose the `windows-amd64.zip` or `windows-arm64.zip` asset under [Releases](htt
 Use a local drive with Windows access controls and an existing `%APPDATA%` directory for repair history. Choose ordinary directories without junctions or symlinks. The optional automated demo uses PowerShell 7 and runs with `./conformance/allow.ps1`.
 
 **Direct downloads** for macOS and Linux are available as tarballs. Each stable release includes [Sigstore signatures and verification steps](docs/releasing.md). Apple notarization and Windows Authenticode are unavailable. Your OS may display a trust prompt.
+
+Prefer to explore the example first? [Try a sample SBOM in your browser](https://embedharbor.com/tools/sbom-validator-and-repair/?utm_source=github&utm_medium=referral&utm_campaign=ehbom&utm_content=readme_sample). The hosted tool sends uploaded files to EmbedHarbor for assessment. Use the offline CLI for private files.
 
 ## Try it in a minute
 
@@ -71,6 +79,10 @@ revision     ALLOW     both checks pass
 restored     BLOCK     byte-for-byte match with the original
 ```
 
+## SPDX support
+
+EmbedHarbor supports [SPDX](https://spdx.dev/) as an open standard for exchanging software bills of materials. ehbom reads SPDX 2.3 JSON and SPDX 3.0.1 JSON-LD. To explore the checks, run `ehbom validate testdata/spdx-valid.json` and then `ehbom validate testdata/spdx-invalid.json` from the project directory with ehbom on your PATH. Expect exit codes 0 and 1 respectively. Available repairs depend on the document and the evidence you provide.
+
 ## What gets checked?
 
 | Scope | What it examines |
@@ -100,6 +112,10 @@ Treat a nonzero exit as a reason to stop and inspect the result. Use [plan, prev
 | Recover | `history`, `undo` |
 
 Every command has its own help, for example `./ehbom fix --help`.
+
+## For teams
+
+When a product has multiple releases, [track SBOM revisions across releases](https://embedharbor.com/solutions/sbom-lifecycle-management/?utm_source=github&utm_medium=referral&utm_campaign=ehbom&utm_content=readme_teams) with EmbedHarbor. The CLI works independently and never sends files to this service.
 
 ## Join the project
 

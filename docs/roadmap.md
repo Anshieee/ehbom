@@ -6,7 +6,7 @@ The first milestone is a repeatable offline workflow for examining, correcting a
 
 - Run the [walkthrough](walkthrough.md) on a supported platform. Propose a clearer prompt for a step where you hesitated.
 - Add a minimal synthetic example for a confusing warning. Specify the exact rule and distinguish an invalid declaration from missing evidence.
-- Help translate a repair example. Keep the commands and example bytes unchanged so reviewers can run it.
+- Clarify a repair example in English. Keep the commands and example bytes unchanged so reviewers can run it.
 
 ## Larger proposals
 
