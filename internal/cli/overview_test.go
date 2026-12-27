@@ -62,9 +62,9 @@ func TestFindingsIncludeEvidenceAndNextSteps(t *testing.T) {
 }
 
 func TestOverviewEmptyAndUntrusted(t *testing.T) {
-	data := []byte(`{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"metadata":{"authors":[{"name":"张三\u001b[2J\n\u202e","email":"hidden@example.invalid"}],"supplier":{"name":"Acme"}},"components":[],"dependencies":[]}`)
+	data := []byte(`{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"metadata":{"authors":[{"name":"Zoë Hill\u001b[2J\n\u202e","email":"hidden@example.invalid"}],"supplier":{"name":"Acme"}},"components":[],"dependencies":[]}`)
 	out := reviewText(t, data)
-	if strings.ContainsAny(out, "\x1b\u202e") || strings.Contains(out, "hidden@") || !strings.Contains(out, `张三\x1b[2J\n\u202e`) {
+	if strings.ContainsAny(out, "\x1b\u202e") || strings.Contains(out, "hidden@") || !strings.Contains(out, `Zoë Hill\x1b[2J\n\u202e`) {
 		t.Errorf("unsafe terminal value %s", out)
 	}
 	for _, part := range []string{"Components 0", "Dependencies 0", "Suppliers Acme"} {

@@ -2,7 +2,7 @@
 
 [![CLI tests](https://github.com/EmbedHarbor/ehbom/actions/workflows/ci.yml/badge.svg)](https://github.com/EmbedHarbor/ehbom/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[中文说明](README.zh-CN.md) · [Walkthrough](docs/walkthrough.md) · [Contribute](CONTRIBUTING.md) · [Discuss](https://github.com/EmbedHarbor/ehbom/discussions)
+[Walkthrough](docs/walkthrough.md) · [Contribute](CONTRIBUTING.md) · [Discuss](https://github.com/EmbedHarbor/ehbom/discussions)
 
 **Inspect and repair a software bill of materials offline.** ehbom is a Go CLI for CycloneDX JSON and SPDX JSON / JSON-LD. It shows which declarations are missing, asks for facts you can verify and previews the proposed changes. Each approved batch produces one revision with a receipt. Reassess it under the original settings or undo the batch to recover the original bytes.
 

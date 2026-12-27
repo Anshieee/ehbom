@@ -82,4 +82,4 @@ read -r approval
 cmp testdata/bom.json "$work/restored/working.json"
 ```
 
-The original is preserved. Low-level `apply` bundles stay separate from interactive history. See the [repair facts reference in Chinese](../internal/repair/README.md) for method-specific inputs.
+The original is preserved. Low-level `apply` bundles stay separate from interactive history. See the [repair facts reference](../internal/repair/README.md) for method-specific inputs.

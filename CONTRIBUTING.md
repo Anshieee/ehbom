@@ -2,6 +2,8 @@
 
 A small SBOM that exposes a confusing result is a valuable contribution. You can also improve a prompt, document a command, or add a regression test.
 
+Write documentation, user-facing messages, issues and pull requests in English. Keep support for Unicode in SBOM data and file paths.
+
 ## Choose a starting point
 
 - Ask questions and compare approaches in [Discussions](https://github.com/EmbedHarbor/ehbom/discussions).

@@ -14,7 +14,7 @@ func TestCISASPDXCreatorRequiresName(t *testing.T) {
 		{"Organization: WITHHELD (team@example.invalid)", false},
 		{"Tool: Builder-1.0", false},
 		{"Organization: Studio (Europe)", true},
-		{"Person: 林青 (author@example.invalid)", true},
+		{"Person: Renée Dale (author@example.invalid)", true},
 		{"Organization: Tools Lab (team@example.invalid)", true},
 	} {
 		t.Run(tc.creator, func(t *testing.T) {

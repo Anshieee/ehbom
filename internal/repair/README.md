@@ -1,16 +1,16 @@
-# ehbom 离线修复事实与适用范围
+# Offline repair facts and scope in ehbom
 
-每份事实描述一个动作和一个目标。`Propose` 只生成候选结果。宿主按原运行配置重新评估，调用 `Verify` 并完成回归检查后才能输出。原文件、事实和计划均需按字节绑定。事实来自用户，工具不会替用户证明事实、签名身份、清单完整性或外部资源内容。
+Each facts object describes one action on one target. `Propose` produces a candidate. Before writing a revision, the host must reassess the candidate with the original run settings, call `Verify` and complete the regression checks. The original file, facts and plan are each bound to their exact bytes. Users supply the facts. The tool cannot attest to their accuracy, a signer's identity, the completeness of the inventory or the contents of external resources.
 
-## 组合已诊断的修复
+## Batch repairs for diagnosed issues
 
-CLI 和 Go 引擎的 `Plan` 与 `Apply` 同时接受单个对象或长度为 2 到 32 的数组。数组中的所有事实都绑定原始文件摘要、相同校验范围和相同的示例标记。用户确认一次完整的变更，再按输入顺序重建计划。每一项都必须有原文件的诊断证据，主动编辑仍走单项流程。批量文件上限为 2,000,000 字节，每项仍限制 64 KiB。
+The CLI and the Go engine's `Plan` and `Apply` accept a single object or an array of 2 to 32 objects. All entries in a batch must share the original file digest, assessment scope and `synthetic` flag. The user approves the full set of changes once. The engine then rebuilds the plan in input order. Each repair requires diagnostic evidence from the original file. Use the single-action workflow for proactive edits. A batch file can contain at most 2,000,000 bytes, with a 64 KiB limit per entry.
 
-组合计划保存逐项的 intent、checks 和 paths，操作按顺序列出。允许在本次新建的对象中补充尚不存在的字段。冲突、目标过期、保护限制、某项未解决或复验发现回归时阻止整批发布。文档修订号或 SPDX 2.3 命名空间只更新一次。一次撤销恢复原始字节，保留修订件与记录。无需对中间文件逐个申请授权或按步撤销。
+The combined plan records each entry's `intent`, `checks` and `paths`, and lists operations in order. A later operation may supply a missing field in an object created earlier in the batch. The engine blocks the entire batch if it finds a conflict, a stale target, a protected target, an unresolved repair or a regression during reassessment. The document revision or SPDX 2.3 namespace changes only once. One undo restores the original bytes and keeps the revision and history. Intermediate files require no separate approvals or undo steps.
 
-## 两种事实格式
+## Two facts formats
 
-可运行的 v1 示例见 [HP 作者事实](../../testdata/author-facts.json) 和 [输入](../../testdata/author.json)。v1 由路径推断简单动作，`value` 仅接收单个字符串或正整数。v2 多一个必填的 `method`，适用于下表的显式动作和组合事实。下例也绑定同一个 HP 样本。
+For a runnable v1 example, see the [HP author facts](../../testdata/author-facts.json) and the [input SBOM](../../testdata/author.json). Version 1 infers simple actions from the target path. Its `value` must be a single string or a positive integer. Version 2 adds a required `method` for the explicit actions in the table below and for facts with multiple fields. This example uses the same HP sample.
 
 ```json
 {
@@ -26,14 +26,14 @@ CLI 和 Go 引擎的 `Plan` 与 `Apply` 同时接受单个对象或长度为 2 �
 }
 ```
 
-- `sourceSha256` 是输入原始字节的 SHA-256 小写十六进制。按实际来源填写 `synthetic` 和证据记录，不要把密钥放入事实文件。
-- 目标使用规范 JSON Pointer。CDX 组件有 `bom-ref` 时必须给出该唯一标识。SPDX 目标使用对应的 `SPDXID` 或 `spdxId`。无标识的 CDX 组件和文档字段使用 `null`。仅根对象尾逗号使用空指针。
-- 方法、层级、值和字段集合须全部匹配。最多 64 KiB，不接受通用补丁、多余字段、重复键、模糊身份、受保护或签名文件。检测到自引用或无法安全保留旧数据时拒绝写入。
-- 操作保留 `oldValue` 或 `expected=ABSENT`。CycloneDX 通常增加一次修订号，未声明时使用默认 1 的下一版。明确修订修复直接采用确认的正整数。SPDX 2.3 在改动后生成新的确定性 `documentNamespace`。SPDX 3.0.1 保留已有节点标识。
+- Set `sourceSha256` to the lowercase hexadecimal SHA-256 digest of the original input bytes. Set `synthetic` and the evidence record according to the actual source. Keep secrets out of facts files.
+- Use a canonical JSON Pointer for the target. If a CycloneDX (CDX) component has a `bom-ref`, supply that unique identifier. For SPDX targets, use the corresponding `SPDXID` or `spdxId`. Use `null` for document fields and CDX components without an identifier. Only a trailing comma in the root object uses an empty pointer.
+- The method, target level, value and set of fields must all match. Each object is limited to 64 KiB. The engine rejects generic patches, extra fields, duplicate keys, ambiguous identities and protected or signed files. It refuses to write if it detects a self-reference or cannot safely preserve existing data.
+- Each operation records `oldValue` or `expected=ABSENT`. CycloneDX normally increments the revision once. If the revision is absent, the next revision is 2, based on the default of 1. An explicit revision repair uses the confirmed positive integer directly. A change to SPDX 2.3 generates a new deterministic `documentNamespace`. SPDX 3.0.1 keeps existing node identifiers.
 
-## 缺少产品主体和顶层依赖
+## Missing product subject and top-level dependencies
 
-`DECLARE_CRA_PRODUCT` 是 CLI 和 Go 的联合诊断方法。v2 事实的目标固定为 `{"pointer":"/metadata/component","componentRef":null}`。下面是随包合成例子的 `value`。
+The CLI and Go engine use `DECLARE_CRA_PRODUCT` to address two findings together. The v2 target must be `{"pointer":"/metadata/component","componentRef":null}`. The bundled synthetic example uses the following `value`.
 
 ```json
 {
@@ -52,73 +52,76 @@ CLI 和 Go 引擎的 `Plan` 与 `Apply` 同时接受单个对象或长度为 2 �
 }
 ```
 
-- 限格式有效的 CycloneDX JSON 1.6 / 1.7，未声明产品且 CRA-003 和 CRA-005 同时要求复核，结构为 UNDETERMINED 和 SUBJECT_UNDETERMINED。不能覆盖已有产品或把已有组件改成产品。已有主体的缺失或断链关系使用原有方法。
-- `ref` 使用尚未在文档中出现的本地标识，字符限字母、数字、点、加号及连字符。PURL 必须包含对应的名称与版本。两项许可证分别填写单个 SPDX 标识，`declaredLicense` 为原始声明，`license` 为经评估的发行结论。
-- `dependsOn` 最多 250 项，必须引用现有清单中唯一的本地组件。禁止工具、服务、自引用、重复和悬空引用。`confirmedComplete` 必须为 true，空数组表示明确确认没有直接依赖。依赖总体覆盖 `coverage` 单独声明为 complete 或 incomplete。未知时请停止，勿推断。
-- 操作只新增主体、相应的顶层依赖和以新标识为范围的 composition。原有关系按序保留。复验要求明确绑定新主体且两条 CRA 规则全部通过，仍执行原范围下全部回归保护。可和其他修复一起申请一次预览、确认和撤销。
+- Use this method only for format-valid CycloneDX 1.6 or 1.7 JSON with no declared product. CRA-003 and CRA-005 must both require review. The structure must report `UNDETERMINED` for the binding and `SUBJECT_UNDETERMINED` for dependencies. The method cannot overwrite an existing product or promote an existing component to product. For a subject that already exists, use the separate methods for missing or broken relationships.
+- Choose a local `ref` that is unused in the document. Use only letters, digits, periods, plus signs and hyphens. The PURL must include the matching name and version. Supply one SPDX identifier per license. `declaredLicense` records the original declaration and `license` records the assessed conclusion for distribution.
+- `dependsOn` accepts up to 250 references. Each must identify exactly one local component in the existing inventory. Tools, services, self-references, duplicates and dangling references are invalid. Set `confirmedComplete` to `true`. An empty array explicitly confirms that the product has no direct dependencies. Declare overall dependency `coverage` separately as `complete` or `incomplete`. If any fact is unknown, stop and avoid guessing.
+- The only additions are the subject, its top-level dependency entry and a composition scoped to the new identifier. Existing relationships retain their order. Reassessment must show an explicit binding to the new subject and a pass for both CRA rules. All regression checks for the original scope still apply. You can combine this repair with others for a single preview, approval and undo.
 
-## 48 个历史动作的受限映射
+## Supported mappings for 48 legacy actions
 
-以下仅列出已实现的子集。示例路径中 `C` 表示 `/components/0` 或其他实际 CDX 组件路径，`R` 表示 `C/externalReferences/0`。每个示例值写在 `value` 中。**编辑**动作必须使用 v2，值对象另加 `"confirmedEdit":true`。表中的“替换”表示 `{"previous":"旧值","replacement":"新值","confirmedEdit":true}`。编辑在有效输入上执行，回执标为 `EDIT_ONLY`，不会把建议、未评估项或用户勘误计成已修复规则。其余动作需要匹配的诊断和复验。
+The table covers only the implemented subset. In example paths, `C` stands for `/components/0` or another actual CDX component path, and `R` stands for `C/externalReferences/0`. Put each example value in `value`. Actions marked **Edit** require v2 and `"confirmedEdit":true` in the value object. A replacement uses `{"previous":"old value","replacement":"new value","confirmedEdit":true}`.
 
-| 历史动作 | Go 方法 | 示例目标与约束 |
+Edits run on valid input and produce an `EDIT_ONLY` receipt. Suggestions, unassessed items and user corrections do not count as repaired rules. All other actions require a matching diagnosis and reassessment.
+
+| Legacy action | Go method | Example target and constraints |
 |---|---|---|
-| FIX_SBOM_AUTHOR | ENTER_SBOM_AUTHOR / ENTER_CREATOR_ORGANIZATION | `/metadata/authors/0/name` 或 `/metadata/manufacturer/name`，分别填作者或实际编制组织 |
-| FIX_FORMAT_NAME | CORRECT_FORMAT_DECLARATION | `/bomFormat` 写 `CycloneDX`，须有可辨识的 CDX 结构与版本 |
-| FIX_SPEC_VERSION | CORRECT_SPEC_VERSION | `/specVersion`，仅纠正 `1.60` 一类尾零拼写 |
-| FIX_LIFECYCLE | ENTER_LIFECYCLE | `/metadata/lifecycles/0/phase` 写 `build` 等受支持的标准阶段 |
-| FIX_SBOM_TIME | ENTER_CREATION_TIME / EDIT_TIMESTAMP | `/metadata/timestamp` 使用 UTC RFC 3339，后者为**编辑**替换 |
-| FIX_ADD_THE_GENERATING_TOOL | ENTER_GENERATOR | `/metadata/tools` 填 `{"name":"demo","version":"1.0"}`，需原字段缺失 |
-| EDIT_GENERATOR | EDIT_GENERATOR | **编辑**替换 `/metadata/tools/components/0/version` 或该工具名称，须原工具名称和版本都明确 |
-| FIX_GENERATOR_VERSION | ENTER_GENERATOR_VERSION | `/metadata/tools/components/0/version`，工具存在且缺少真实版本 |
-| FIX_COMPONENT_MANUFACTURER | ENTER_MANUFACTURER | `C/manufacturer/name`，仅 CDX 1.6 及以后 |
-| FIX_ADD_EDGE | ENTER_DEPENDENCIES / ADD_EDGE | `/dependencies` 填 `{"ref":"app","dependsOn":["lib"],"confirmedComplete":true}`，或**编辑**填 `{"from":"app","to":"lib"}` |
-| FIX_REFERENCE | RECONNECT_REFERENCE | `/dependencies/0/dependsOn/0` 填唯一已声明的本地目标，联动同一失效引用的依赖覆盖声明 |
-| NORMALIZE_DIGEST | NORMALIZE_DIGEST | `C/hashes/0/content`，仅规范已有完整字节的冒号或空白编码，见下方摘要事实 |
-| MOVE_DIGEST_BINDING | MOVE_DIGEST_BINDING | **编辑** `R/hashes` 填 `fromURL`、`toURL`、`sha512`，限同一组件两个唯一分发地址，目标没有已有摘要 |
-| NORMALIZE_ALGORITHM | NORMALIZE_ALGORITHM | `C/hashes/0/alg`，仅同一算法别名 |
-| FIX_HASH_BINDING | FIX_HASH_BINDING | `C/hashes/0/alg`，缺少算法且事实与全部摘要字节一致 |
-| FIX_COMPONENT_IDENTIFIERS | ENTER_COMPONENT_IDENTIFIER | `C/purl`，名称、已知版本须与 PURL 一致 |
-| FIX_DECLARED_LICENSE | ENTER_DECLARED_LICENSE | `C/licenses` 写有效 SPDX 表达式，保留已有结论 |
-| FIX_TERMS_URL | EDIT_TERMS_URL | **编辑**替换 `C/licenses/0/license/url`，仅具名专有条款，原地址缺失时 `previous` 为 `null` |
-| NAME_PROPRIETARY_LICENSE | NAME_PROPRIETARY_LICENSE | **编辑** `C/licenses` 填 `{"name":"Vendor terms"}`，只写名称，不确认条款 |
-| FIX_COMPONENT_NAME | ENTER_COMPONENT_NAME / EDIT_COMPONENT_NAME | `C/name` 补名，已有名称勘误使用**编辑**替换且无既有 PURL 或 CPE |
-| FIX_COMPONENT_VERSION | ENTER_COMPONENT_VERSION | `C/version`，具体版本，不接收范围或占位符 |
-| FIX_ADD_COMPONENT | ADD_COMPONENT | **编辑** `/components` 填 `ref`、`type`、`name`、`version`，新本地标识不能接管已有引用 |
-| FIX_DELIVERY_URL | EDIT_EXTERNAL_URL | **编辑**替换 `/externalReferences/0/url`，限有明确用途的外部引用 |
-| FIX_RELEASE_BINDING | EDIT_RELEASE_VERSION | **编辑**替换 `/metadata/component/version`，只处理无相关标识、摘要或外链的产品版本笔误 |
-| FIX_LOCAL_SYNTAX | REMOVE_TRAILING_COMMA | `""` 指向根，值为唯一根对象尾逗号的零基字节偏移。修正后必须能严格解析 |
-| FIX_CONVERT_MODEL | MIGRATE_LEGACY_TOOL_MODEL | `/specVersion`，仅 1.4/1.5 旧工具模型，见下方转换限制 |
-| FIX_CHILD_URL | ENTER_BOM_URL / EDIT_EXTERNAL_URL | `R/url`，用途 `bom`。已有效的错误地址使用**编辑**替换，外部内容保持未评估 |
-| FIX_CREATOR_CONTACT | ENTER_CREATOR_CONTACT | `/metadata/manufacturer/contact/0/email`，联系列表原为空 |
-| FIX_COMPONENT_CREATOR_CONTACT | ENTER_MANUFACTURER_CONTACT | `C/manufacturer/contact/0/email`，不能借用分发方地址 |
-| FIX_SET_AN_UNNAMED_FILE_S_COMPONENT_NAME | ENTER_COMPONENT_NAME | `C/name`，实际文件组件的确认名称 |
-| FIX_FILENAME | ENTER_FILE_FACTS | `C/properties`，确认完整交付事实，不根据名称猜测文件角色 |
-| FIX_CONTAINMENT | EDIT_CONTAINMENT | **编辑** `/components` 填 `{"parent":"app","child":"module"}`，整体移动两个顶层组件中的子项，保留依赖边 |
-| FIX_RECORD_NO_DEPENDENCIES | ENTER_DEPENDENCIES | `/dependencies` 填 `{"ref":"app","dependsOn":[],"confirmedComplete":true}`。1.6 确认该范围完整且需要同时补覆盖声明时再加 `"confirmedScope":true` |
-| FIX_COVERAGE | ENTER_COVERAGE | `/compositions` 填 `{"ref":"app","aggregate":"complete","confirmedScope":true}`，也允许 `incomplete`，保留已有装配声明 |
-| FIX_DISTRIBUTION_LICENSE | ENTER_CONCLUDED_LICENSE | `C/licenses` 写实际分发许可，保留原始许可 |
-| FIX_DISTRIBUTION_HASH_LABEL | FIX_DISTRIBUTION_HASH_LABEL | `R/hashes/0/alg`，限同一分发地址的完整 SHA-512 字节与算法别名 |
-| FIX_FILE_PROPERTIES | ENTER_FILE_FACTS / EDIT_FILE_PROPERTY | `C/properties` 填交付事实，已有属性勘误使用**编辑**替换 `C/properties/0/value`，单一已知 BSI 角色属性 |
-| FIX_SERIAL_NUMBER | ENTER_SERIAL_NUMBER | `/serialNumber` 填已确认的小写 UUID URN |
-| FIX_SOURCE_URL | ENTER_SOURCE_URL / EDIT_EXTERNAL_URL | `R/url`，用途 `source-distribution`。有效地址勘误使用**编辑** |
-| FIX_DISTRIBUTION_URL | ENTER_DISTRIBUTION_URL / EDIT_EXTERNAL_URL | `R/url`，用途 `distribution`。有效地址勘误使用**编辑** |
-| FIX_SECURITY_URL | ENTER_SECURITY_URL / EDIT_EXTERNAL_URL | `R/url`，用途 `rfc-9116`。有效地址勘误使用**编辑** |
-| FIX_LICENSE_TOKEN | EDIT_LICENSE_TOKEN | **编辑**替换 `C/licenses/0/expression`，只从单一 concluded 本地编号改为已证实的 SPDX ID |
-| FIX_LICENSE_EXCEPTION | FIX_LICENSE_EXCEPTION | `C/licenses/0/expression` 填 `{"license":"GPL-2.0-only","exception":"Classpath-exception-2.0"}`，仅将相同两项的错误 `AND` 纠正为有效 `WITH` |
-| FIX_ASSIGN_A_PRODUCT_REFERENCE | ASSIGN_PRODUCT_REFERENCE | **编辑** `/metadata/component/bom-ref` 填 `{"ref":"app-1"}`，仅未使用的新标识 |
-| FIX_REVERSE_EDGE | REVERSE_EDGE | **编辑** `/dependencies` 填期望方向 `{"from":"app","to":"lib"}`，只有唯一反向边且没有覆盖声明时可用 |
-| FIX_AFFECTED_REFERENCE | EDIT_AFFECTED_REFERENCE | **编辑**替换 `/vulnerabilities/0/affects/0/ref`，限定原条目只有本地 `ref` |
-| FIX_REPORTING_URL | EDIT_EXTERNAL_URL | **编辑**替换 `/externalReferences/0/url`，用途 `security-contact` |
-| RECONCILE_COMPONENT_VERSION | RECONCILE_COMPONENT_VERSION | `C/version` 填 `{"previousVersion":"1.0.0","purl":"pkg:npm/mod@2.0.0","version":"2.0.0"}`，仅同一位置的确定冲突 |
+| FIX_SBOM_AUTHOR | ENTER_SBOM_AUTHOR / ENTER_CREATOR_ORGANIZATION | Enter the author at `/metadata/authors/0/name` or the organization that prepared the SBOM at `/metadata/manufacturer/name`. |
+| FIX_FORMAT_NAME | CORRECT_FORMAT_DECLARATION | Set `/bomFormat` to `CycloneDX`. The CDX structure and version must be recognizable. |
+| FIX_SPEC_VERSION | CORRECT_SPEC_VERSION | Correct only trailing-zero spellings such as `1.60` at `/specVersion`. |
+| FIX_LIFECYCLE | ENTER_LIFECYCLE | Set `/metadata/lifecycles/0/phase` to a supported standard phase such as `build`. |
+| FIX_SBOM_TIME | ENTER_CREATION_TIME / EDIT_TIMESTAMP | Use an RFC 3339 UTC timestamp at `/metadata/timestamp`. The second method is an **Edit** replacement. |
+| FIX_ADD_THE_GENERATING_TOOL | ENTER_GENERATOR | Supply `{"name":"demo","version":"1.0"}` at `/metadata/tools` only when the field is absent. |
+| EDIT_GENERATOR | EDIT_GENERATOR | **Edit**. Replace `/metadata/tools/components/0/version` or the tool's name. Both the original name and version must be unambiguous. |
+| FIX_GENERATOR_VERSION | ENTER_GENERATOR_VERSION | Supply `/metadata/tools/components/0/version` for an existing tool that lacks an actual version. |
+| FIX_COMPONENT_MANUFACTURER | ENTER_MANUFACTURER | Supply `C/manufacturer/name` for CDX 1.6 or later only. |
+| FIX_ADD_EDGE | ENTER_DEPENDENCIES / ADD_EDGE | At `/dependencies`, supply `{"ref":"app","dependsOn":["lib"],"confirmedComplete":true}`. For `ADD_EDGE` (**Edit**), supply `{"from":"app","to":"lib"}`. |
+| FIX_REFERENCE | RECONNECT_REFERENCE | Set `/dependencies/0/dependsOn/0` to a unique, declared local target. The repair also updates dependency coverage declarations that use the same broken reference. |
+| NORMALIZE_DIGEST | NORMALIZE_DIGEST | At `C/hashes/0/content`, normalize only colons or whitespace in an encoding that already contains all digest bytes. See the digest requirements below. |
+| MOVE_DIGEST_BINDING | MOVE_DIGEST_BINDING | **Edit**. At `R/hashes`, supply `fromURL`, `toURL` and `sha512`. Both distribution URLs must be unique and belong to the same component. The destination must have no digest. |
+| NORMALIZE_ALGORITHM | NORMALIZE_ALGORITHM | At `C/hashes/0/alg`, normalize only an alias of the same algorithm. |
+| FIX_HASH_BINDING | FIX_HASH_BINDING | At `C/hashes/0/alg`, supply a missing algorithm only when the facts match every digest byte. |
+| FIX_COMPONENT_IDENTIFIERS | ENTER_COMPONENT_IDENTIFIER | At `C/purl`, the PURL must match the component name and any known version. |
+| FIX_DECLARED_LICENSE | ENTER_DECLARED_LICENSE | Supply a valid SPDX expression at `C/licenses`. Preserve any existing conclusion. |
+| FIX_TERMS_URL | EDIT_TERMS_URL | **Edit**. Replace `C/licenses/0/license/url` for named proprietary terms only. Use `null` for `previous` if the original URL is absent. |
+| NAME_PROPRIETARY_LICENSE | NAME_PROPRIETARY_LICENSE | **Edit**. Supply `{"name":"Vendor terms"}` at `C/licenses`. This records the name alone and leaves the terms unverified. |
+| FIX_COMPONENT_NAME | ENTER_COMPONENT_NAME / EDIT_COMPONENT_NAME | Supply a missing `C/name`. To correct an existing name, use an **Edit** replacement only when the component has neither a PURL nor a CPE. |
+| FIX_COMPONENT_VERSION | ENTER_COMPONENT_VERSION | Supply a specific `C/version`. Ranges and placeholders are invalid. |
+| FIX_ADD_COMPONENT | ADD_COMPONENT | **Edit**. At `/components`, supply `ref`, `type`, `name` and `version`. The new local identifier must not take over an existing reference. |
+| FIX_DELIVERY_URL | EDIT_EXTERNAL_URL | **Edit**. Replace `/externalReferences/0/url` only for an external reference with a clear purpose. |
+| FIX_RELEASE_BINDING | EDIT_RELEASE_VERSION | **Edit**. Replace `/metadata/component/version` only to correct a product version typo when there are no associated identifiers, digests or external links. |
+| FIX_LOCAL_SYNTAX | REMOVE_TRAILING_COMMA | Use `""` for the root. The value is the zero-based byte offset of the sole trailing comma in the root object. The result must parse strictly. |
+| FIX_CONVERT_MODEL | MIGRATE_LEGACY_TOOL_MODEL | Target `/specVersion` only for the legacy 1.4 or 1.5 tool model. See the migration limits below. |
+| FIX_CHILD_URL | ENTER_BOM_URL / EDIT_EXTERNAL_URL | Use `R/url` with purpose `bom`. For a valid but incorrect URL, use an **Edit** replacement. External content remains unassessed. |
+| FIX_CREATOR_CONTACT | ENTER_CREATOR_CONTACT | Supply `/metadata/manufacturer/contact/0/email` when the original contact list is empty. |
+| FIX_COMPONENT_CREATOR_CONTACT | ENTER_MANUFACTURER_CONTACT | Supply `C/manufacturer/contact/0/email`. Do not substitute the distributor's address. |
+| FIX_SET_AN_UNNAMED_FILE_S_COMPONENT_NAME | ENTER_COMPONENT_NAME | Supply the confirmed name of the actual file component at `C/name`. |
+| FIX_FILENAME | ENTER_FILE_FACTS | Supply confirmed, complete delivery facts at `C/properties`. Never infer the file's role from its name. |
+| FIX_CONTAINMENT | EDIT_CONTAINMENT | **Edit**. At `/components`, supply `{"parent":"app","child":"module"}`. Both components must be top-level. Move the entire child under the parent and preserve dependency edges. |
+| FIX_RECORD_NO_DEPENDENCIES | ENTER_DEPENDENCIES | At `/dependencies`, supply `{"ref":"app","dependsOn":[],"confirmedComplete":true}`. For 1.6, add `"confirmedScope":true` only when the scope is confirmed complete and a coverage declaration is also needed. |
+| FIX_COVERAGE | ENTER_COVERAGE | At `/compositions`, supply `{"ref":"app","aggregate":"complete","confirmedScope":true}`. `incomplete` is also valid. Preserve existing assembly declarations. |
+| FIX_DISTRIBUTION_LICENSE | ENTER_CONCLUDED_LICENSE | Supply the actual distribution license at `C/licenses`. Preserve the original license. |
+| FIX_DISTRIBUTION_HASH_LABEL | FIX_DISTRIBUTION_HASH_LABEL | At `R/hashes/0/alg`, accept only an algorithm alias with all SHA-512 bytes for the same distribution URL. |
+| FIX_FILE_PROPERTIES | ENTER_FILE_FACTS / EDIT_FILE_PROPERTY | Supply delivery facts at `C/properties`. To correct an existing property, use an **Edit** replacement at `C/properties/0/value` for a single known BSI role property. |
+| FIX_SERIAL_NUMBER | ENTER_SERIAL_NUMBER | Supply a confirmed lowercase UUID URN at `/serialNumber`. |
+| FIX_SOURCE_URL | ENTER_SOURCE_URL / EDIT_EXTERNAL_URL | Use `R/url` with purpose `source-distribution`. Use the **Edit** method to correct an already valid URL. |
+| FIX_DISTRIBUTION_URL | ENTER_DISTRIBUTION_URL / EDIT_EXTERNAL_URL | Use `R/url` with purpose `distribution`. Use the **Edit** method to correct an already valid URL. |
+| FIX_SECURITY_URL | ENTER_SECURITY_URL / EDIT_EXTERNAL_URL | Use `R/url` with purpose `rfc-9116`. Use the **Edit** method to correct an already valid URL. |
+| FIX_LICENSE_TOKEN | EDIT_LICENSE_TOKEN | **Edit**. Replace `C/licenses/0/expression` only to change a single local identifier for a concluded license to a verified SPDX ID. |
+| FIX_LICENSE_EXCEPTION | FIX_LICENSE_EXCEPTION | At `C/licenses/0/expression`, supply `{"license":"GPL-2.0-only","exception":"Classpath-exception-2.0"}`. Only correct an erroneous `AND` to a valid `WITH` for the same two terms. |
+| FIX_ASSIGN_A_PRODUCT_REFERENCE | ASSIGN_PRODUCT_REFERENCE | **Edit**. At `/metadata/component/bom-ref`, supply `{"ref":"app-1"}`. The identifier must be new and unused. |
+| FIX_REVERSE_EDGE | REVERSE_EDGE | **Edit**. At `/dependencies`, supply the intended direction `{"from":"app","to":"lib"}`. This requires exactly one reverse edge and no coverage declaration. |
+| FIX_AFFECTED_REFERENCE | EDIT_AFFECTED_REFERENCE | **Edit**. Replace `/vulnerabilities/0/affects/0/ref` only when the original entry contains just a local `ref`. |
+| FIX_REPORTING_URL | EDIT_EXTERNAL_URL | **Edit**. Replace `/externalReferences/0/url` for purpose `security-contact`. |
+| RECONCILE_COMPONENT_VERSION | RECONCILE_COMPONENT_VERSION | At `C/version`, supply `{"previousVersion":"1.0.0","purl":"pkg:npm/mod@2.0.0","version":"2.0.0"}` only for a confirmed conflict at the same location. |
 
-### 补充事实与限制
+### Additional facts and limits
 
-- `ENTER_DOCUMENT_REVISION` 在 `/version` 使用 1 到 9007199254740991 的 JSON 整数。`CORRECT_DISCLOSURE` 在 `C/properties/0/value` 填 `UNKNOWN`、`WITHHELD` 或 `CONFIRM_VERSION:1.2`，后一种要求已有版本确为 `1.2` 且标志单一。P4 流程仍须保持未评估。
-- `REMOVE_REDUNDANT_FIELDS` 在 `C` 使用 `{"confirmedRedundant":true,"fields":["purl","licenses"]}`，只允许 1.6 外链组件的选定简单重复声明。保留身份和原外链，残留告警不算解决。
-- 摘要规范化和绑定需 `{"alg":"SHA-256","content":"完整十六进制","artifact":"组件原 bom-ref"}`，算法也可选 SHA-512。组件必须已明确为可执行。分发摘要的 `artifact` 使用实际唯一分发地址。`ENTER_DIGEST` 在 `C/hashes` 填完整 SHA-256。`ENTER_SOURCE_DIGEST` 为**编辑**，在源码 `R/hashes` 填 `{"declaration":"完整 SHA-512 十六进制"}`。不联网，也不会从摘要长度推测算法。
-- `ENTER_FILE_FACTS` 的值为 `{"delivered":true,"filename":"app.bin","executable":"executable","archive":"no archive","structured":"unstructured","url":"https://example.invalid/app.bin","sha512":"完整 SHA-512 十六进制"}`。只补同一文件缺失的条目，已有冲突、角色不明或多个分发目标拒绝。`ENTER_EFFECTIVE_LICENSE` 为**编辑**，在 `C/properties` 填 `{"declaration":"MIT"}`。
-- `MIGRATE_LEGACY_TOOL_MODEL` 只在 BSI 拒绝旧版本且原格式有效时使用。填 `{"source":"1.5","target":"1.6","application":"demo","version":"1.0","confirmedMigration":true}`。原 `metadata.tools` 只能有一个仅含名称和版本的工具，经确认转为 `metadata.tools.components` 下的应用。`conversion.go` 拒绝不在封闭子集内的字段。复验要求旧拒绝消失、`bsi:format` 通过且进入实际内容评估。禁止仅改版本标签或跨格式改写。
-- SPDX 2.3 的组件目标为 `/packages/0`，可处理 `name`、`versionInfo`、`externalRefs`、`originator`、`licenseDeclared` 或 `licenseConcluded` 的适用诊断。文档目标包括 `/creationInfo/created` 与 `/creationInfo/creators`。SPDX 3.0.1 只处理标准上下文内明确的 `software_Package`，支持 `name`、`software_packageVersion`、`externalIdentifier`。声明或结论许可用包节点本身（例如 `/@graph/4`），同组追加许可表达式和关系节点，已有同角色关系、身份碰撞或不明确的创建记录拒绝。
-- 诊断模式要求已选择对应评估，精确绑定位置，保留未知字段和 JSON 数字。一般规则还须在候选文档重新通过。因此同一规则残留其他失败时可能拒绝独立发布。CRA 元数据建议和版本冲突只核对原位置，不能代表整份文档合规。完整性、签名信任、交付角色与外部材料仍须独立确认。
-- 测试覆盖上述方法的限定正例及关键拒绝情形。适用范围由文件结构、检查范围和可验证的诊断共同决定。
+- `ENTER_DOCUMENT_REVISION` takes a JSON integer from 1 to 9007199254740991 at `/version`. For `CORRECT_DISCLOSURE`, supply `UNKNOWN`, `WITHHELD` or `CONFIRM_VERSION:1.2` at `C/properties/0/value`. The last option requires the existing version to be exactly `1.2` and the flag to occur only once. The P4 process must remain unassessed.
+- For `REMOVE_REDUNDANT_FIELDS`, supply `{"confirmedRedundant":true,"fields":["purl","licenses"]}` at `C`. This permits only selected simple duplicate declarations on an externally linked CDX 1.6 component. Preserve the component's identity and original external link. Any remaining warning stays unresolved.
+- Digest normalization and binding require `{"alg":"SHA-256","content":"full hexadecimal digest","artifact":"original component bom-ref"}`. SHA-512 is also supported. The component must already be explicitly identified as executable. For a distribution digest, set `artifact` to the actual unique distribution URL. `ENTER_DIGEST` takes a complete SHA-256 digest at `C/hashes`. `ENTER_SOURCE_DIGEST` is an **Edit**. Supply `{"declaration":"full SHA-512 hexadecimal digest"}` at `R/hashes` on the source reference. The engine stays offline and never infers the algorithm from the digest length.
+- `ENTER_FILE_FACTS` takes `{"delivered":true,"filename":"app.bin","executable":"executable","archive":"no archive","structured":"unstructured","url":"https://example.invalid/app.bin","sha512":"full SHA-512 hexadecimal digest"}`. It fills only missing entries for the same file. Existing conflicts, ambiguous roles or multiple distribution targets cause rejection. `ENTER_EFFECTIVE_LICENSE` is an **Edit**. Supply `{"declaration":"MIT"}` at `C/properties`.
+- Use `MIGRATE_LEGACY_TOOL_MODEL` only when BSI rejects the old version and the source format is valid. Supply `{"source":"1.5","target":"1.6","application":"demo","version":"1.0","confirmedMigration":true}`. The original `metadata.tools` must contain exactly one tool with only a name and a version. After confirmation, the engine converts it to an application under `metadata.tools.components`. `conversion.go` rejects fields outside the supported subset. Reassessment must clear the original rejection, pass `bsi:format` and proceed to assess the actual content. Changing only the version label and converting between formats are prohibited.
+- SPDX 2.3 component targets use a package path such as `/packages/0`. Supported diagnoses cover `name`, `versionInfo`, `externalRefs`, `originator`, `licenseDeclared` and `licenseConcluded`. Document targets include `/creationInfo/created` and `/creationInfo/creators`.
+- SPDX 3.0.1 supports only explicit `software_Package` nodes in the standard context. Supported fields are `name`, `software_packageVersion` and `externalIdentifier`. For a declared or concluded license, target the package node itself, for example `/@graph/4`. The engine appends the license expression and relationship nodes together. An existing relationship for the same role, an identifier collision or an ambiguous creation record causes rejection.
+- Diagnostic repairs require the relevant assessment to be selected, an exact match to the diagnosed location and preservation of unknown fields and JSON numbers. For most rules, the candidate must also pass the rule on reassessment. A remaining failure of the same rule elsewhere may therefore block an individual repair. CRA metadata recommendations and version conflicts are checked only at the original location. Those checks cannot establish compliance for the entire document. Completeness, signature trust, delivery roles and external materials still require independent confirmation.
+- Tests cover supported cases and key refusal conditions for these methods. The file structure, assessment scope and verifiable diagnostic evidence together determine which repairs apply.

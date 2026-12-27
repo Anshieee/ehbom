@@ -13,7 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "dist"
 ASSETS = (
-    "LICENSE", "NOTICE", "README.md", "README.zh-CN.md",
+    "LICENSE", "NOTICE", "README.md",
     "SECURITY.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "GOVERNANCE.md",
     "internal/format/NOTICE.md", "internal/format/Apache-2.0.txt",
     "internal/repair/README.md", "docs/walkthrough.md", "docs/scope.md",
