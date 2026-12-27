@@ -92,7 +92,7 @@ This short check uses the bundled SPDX 2.3 synthetic fixtures and runs independe
 ./ehbom inspect testdata/spdx-valid.json
 ```
 
-The overview reports `SPDX 2.3 JSON` with `Authors: Synthetic Lab` and `Components: 1` (`training-codec@2.4.1`). The default Format profile checks structure and schema validity only, exiting `0` (`FORMAT VALID`, `NOT_APPLICABLE` for policy profiles).
+The overview shows `SPDX 2.3 JSON`, the author `Synthetic Lab` and one package, `training-codec@2.4.1`. For this file, `inspect` reports `FORMAT VALID` and exits with code `0`. The gate reads `NOT_APPLICABLE` because `inspect` reports findings without making a pass or fail decision. Use `validate` to get a decision.
 
 Compare the valid fixture against one missing a required field:
 
@@ -106,7 +106,7 @@ echo "exit: $?"
 - `testdata/spdx-valid.json` returns `ALLOW` (`FORMAT VALID`) with exit code `0`.
 - `testdata/spdx-invalid.json` returns `BLOCK` (`FORMAT INVALID`) with exit code `1` because `/creationInfo/created` (line 7, column 19) is missing (`Required property "created" was not found.`).
 
-A Format pass confirms that the document conforms to the SPDX 2.3 JSON format and schema rules supported by this build; it does not evaluate external documents or policy profiles (use `--profile all` for CISA, BSI, and CRA checks).
+For SPDX 2.3 JSON, the default Format profile checks JSON syntax, validates the file against the bundled schema and checks selected model rules, such as whether element identifiers are unique. It leaves the contents of external documents unchecked. Add `--profile all` to include the CISA, BSI and CRA checks.
 
 ## Troubleshooting
 
