@@ -46,7 +46,7 @@ def package(target, version, binary, assets, work):
         return artifact
     artifact = work / f"ehbom-{version}-{target}.tar.gz"
     with artifact.open("xb") as out, gzip.GzipFile(
-        filename="", mode="wb", fileobj=out, mtime=0
+        filename="", mode="wb", fileobj=out, mtime=0, compresslevel=9
     ) as stream, tarfile.open(mode="w", fileobj=stream) as archive:
         for name, source in [("ehbom", binary), *assets]:
             info = tarfile.TarInfo(f"ehbom/{name}")
