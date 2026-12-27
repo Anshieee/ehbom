@@ -3,12 +3,14 @@ package cli
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -53,6 +55,11 @@ func historyRoot() (string, error) {
 	if e != nil {
 		return "", bundle.ErrIO
 	}
+	release, e := bundle.PinPath(path)
+	if e != nil {
+		return "", bundle.ErrIO
+	}
+	defer release()
 	path, e = filepath.EvalSymlinks(path)
 	if e != nil {
 		return "", bundle.ErrIO
@@ -61,14 +68,18 @@ func historyRoot() (string, error) {
 }
 
 type journal struct {
-	root string
-	lock *os.File
-	runs []record
+	root    string
+	lock    *os.File
+	release func()
+	runs    []record
 }
 
 func (j journal) close() {
 	if j.lock != nil {
 		_ = j.lock.Close()
+	}
+	if j.release != nil {
+		j.release()
 	}
 }
 
@@ -81,12 +92,20 @@ func openJournal(create bool) (*journal, error) {
 	}
 	j := &journal{root: root}
 	base := filepath.Dir(filepath.Dir(root))
-	if create && os.MkdirAll(filepath.Dir(base), 0700) != nil {
+	if runtime.GOOS != "windows" && create && os.MkdirAll(filepath.Dir(base), 0700) != nil {
 		return nil, bundle.ErrIO
 	}
+	configRelease, e := bundle.PinPath(filepath.Dir(base))
+	if !create && errors.Is(e, os.ErrNotExist) {
+		return j, nil
+	}
+	if e != nil {
+		return nil, bundle.ErrIO
+	}
+	defer configRelease()
 	for _, path := range []string{base, filepath.Dir(root), root} {
 		if create {
-			if e = os.Mkdir(path, 0700); e != nil && !errors.Is(e, os.ErrExist) {
+			if e = bundle.MkdirPrivate(path); e != nil && !errors.Is(e, os.ErrExist) {
 				return nil, bundle.ErrIO
 			}
 		}
@@ -94,12 +113,17 @@ func openJournal(create bool) (*journal, error) {
 		if !create && errors.Is(err, os.ErrNotExist) {
 			return j, nil
 		}
-		if err != nil || !privateDir(fi) {
+		if err != nil || !privateDir(path, fi) {
 			return nil, invalidHistory
 		}
 	}
+	j.release, e = bundle.PinPath(root)
+	if e != nil {
+		return nil, invalidHistory
+	}
 	j.lock, e = lockHistory(root)
 	if e != nil {
+		j.close()
 		return nil, e
 	}
 	if e = j.load(); e != nil {
@@ -126,7 +150,7 @@ func (j *journal) load() error {
 		}
 		r := record{ID: id, dir: filepath.Join(j.root, id)}
 		st, e := entry.Info()
-		if e != nil || !privateDir(st) {
+		if e != nil || !privateDir(r.dir, st) {
 			return invalidHistory
 		}
 		b, e := bundle.File(filepath.Join(r.dir, "record.json"), 65536)
@@ -137,7 +161,7 @@ func (j *journal) load() error {
 		if _, e = time.Parse(time.RFC3339Nano, r.Created); e != nil || r.BatchSize < 0 || r.BatchSize == 1 || r.BatchSize > c.MaxBatch {
 			return invalidHistory
 		}
-		if st, e = os.Lstat(r.bundlePath()); e != nil || !privateDir(st) {
+		if st, e = os.Lstat(r.bundlePath()); e != nil || !privateDir(r.bundlePath(), st) {
 			return invalidHistory
 		}
 		receipt, e := bundle.File(filepath.Join(r.bundlePath(), "receipt.json"), 65536)
@@ -146,7 +170,7 @@ func (j *journal) load() error {
 		}
 		st, e = os.Lstat(r.undoPath())
 		if e == nil {
-			if !privateDir(st) {
+			if !privateDir(r.undoPath(), st) {
 				return invalidHistory
 			}
 			var rec c.Receipt
@@ -170,6 +194,11 @@ func diskPath(path string) (string, error) {
 	if e != nil || !utf8.ValidString(p) {
 		return "", bundle.ErrIO
 	}
+	release, e := bundle.PinPath(filepath.Dir(p))
+	if e != nil {
+		return "", bundle.ErrIO
+	}
+	defer release()
 	dir, e := filepath.EvalSymlinks(filepath.Dir(p))
 	if e != nil {
 		return "", bundle.ErrIO
@@ -195,8 +224,10 @@ func saveFix(ctx context.Context, src, output string, raw []byte, files engine.B
 		return r, e
 	}
 	defer j.close()
-	if rel, err := filepath.Rel(filepath.Dir(j.root), out); err != nil || filepath.IsLocal(rel) {
-		return r, conflict
+	if strings.EqualFold(filepath.VolumeName(j.root), filepath.VolumeName(out)) {
+		if rel, err := filepath.Rel(filepath.Dir(j.root), out); err != nil || filepath.IsLocal(rel) {
+			return r, conflict
+		}
 	}
 	n := 0
 	if count := len(j.runs); count > 0 {
@@ -211,8 +242,8 @@ func saveFix(ctx context.Context, src, output string, raw []byte, files engine.B
 		return r, bundle.ErrIO
 	}
 	r.ID = fmt.Sprintf("%08d-%s", n+1, c.Digest(meta)[:16])
-	r.dir, e = os.MkdirTemp(j.root, ".pending-")
-	if e != nil {
+	r.dir = filepath.Join(j.root, ".pending-"+rand.Text())
+	if e = bundle.MkdirPrivate(r.dir); e != nil {
 		return r, bundle.ErrIO
 	}
 	// Only this newly created private record is eligible for rollback. Never
@@ -236,11 +267,11 @@ func saveFix(ctx context.Context, src, output string, raw []byte, files engine.B
 		return r, engine.ErrRun
 	}
 	target := filepath.Join(j.root, r.ID)
-	if _, err := os.Lstat(target); !os.IsNotExist(err) || os.Rename(r.dir, target) != nil {
+	if _, err := os.Lstat(target); !os.IsNotExist(err) || publishRecord(r.dir, target) != nil {
 		return r, bundle.ErrIO
 	}
 	r.dir = target
-	if j.lock.Sync() != nil {
+	if runtime.GOOS != "windows" && j.lock.Sync() != nil {
 		return r, bundle.ErrIO
 	}
 	e = bundle.Save(out, files["revised.json"])

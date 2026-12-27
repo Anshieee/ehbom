@@ -1,7 +1,12 @@
 package bundle
 
-import "golang.org/x/sys/unix"
+import (
+	"os"
 
-func exclusive(fd int, old, to string) error {
+	"golang.org/x/sys/unix"
+)
+
+func exclusive(parent *os.File, old, to string) error {
+	fd := int(parent.Fd())
 	return unix.RenameatxNp(fd, old, fd, to, unix.RENAME_EXCL)
 }

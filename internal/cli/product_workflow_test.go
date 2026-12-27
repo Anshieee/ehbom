@@ -1,4 +1,4 @@
-//go:build darwin || linux
+//go:build darwin || linux || windows
 
 package cli
 
@@ -13,6 +13,9 @@ const productAnswers = "application\ndemo-app\n1.0.0\napp\npkg:generic/demo-app@
 
 func TestAuthorAllChecksAndUndo(t *testing.T) {
 	src := interactiveHome(t)
+	if call(t, 1, nil, "validate", "author.json", "--profile", "all")["gate"] != "BLOCK" {
+		t.Fatal("expected original to block")
+	}
 	selection := strings.Replace(sampleBatch, "10\n", "10,13\n", 1) + productAnswers
 	for _, cancel := range []string{selection + "n\n", selection + "y\nn\n", strings.Split(selection, "sample\n")[0] + "\n"} {
 		interaction(t, 0, cancel, "fix", "author.json", "--interactive")
@@ -29,13 +32,18 @@ func TestAuthorAllChecksAndUndo(t *testing.T) {
 		t.Fatal("expected one active record")
 	}
 	call(t, 0, nil, "reassess", r.Source, "--bundle", r.bundlePath())
-	call(t, 0, nil, "validate", r.Revision, "--profile", "all", "--details", "check")
+	if call(t, 0, nil, "validate", r.Revision, "--profile", "all", "--details", "check")["gate"] != "ALLOW" {
+		t.Fatal("expected revised SBOM to pass")
+	}
 	call(t, 0, nil, "compare", "check", filepath.Join(r.bundlePath(), "after.json"))
 	// Enabling a signature requirement must still block the unsigned revision.
 	call(t, 1, nil, "validate", r.Revision, "--profile", "all", "--strict")
 	interaction(t, 0, "", "undo", "--last")
 	if !bytes.Equal(read(t, filepath.Join(r.undoPath(), "working.json")), src) {
 		t.Fatal("restoration mismatch")
+	}
+	if call(t, 1, nil, "validate", filepath.Join(r.undoPath(), "working.json"), "--profile", "all")["gate"] != "BLOCK" {
+		t.Fatal("expected restored SBOM to block")
 	}
 	call(t, 0, nil, "compare", filepath.Join(r.bundlePath(), "before.json"), filepath.Join(r.undoPath(), "after.json"))
 }

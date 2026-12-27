@@ -30,6 +30,11 @@ func Read(r io.Reader, limit int) ([]byte, error) {
 	return b, nil
 }
 func File(path string, limit int) ([]byte, error) {
+	release, e := PinPath(path)
+	if e != nil {
+		return nil, ErrIO
+	}
+	defer release()
 	item, e := os.Lstat(path)
 	if e != nil || !item.Mode().IsRegular() {
 		return nil, ErrIO
@@ -56,6 +61,11 @@ func File(path string, limit int) ([]byte, error) {
 	return b, nil
 }
 func Load(dir string) (map[string][]byte, error) {
+	release, e := PinPath(dir)
+	if e != nil {
+		return nil, ErrIO
+	}
+	defer release()
 	st, e := os.Lstat(dir)
 	if e != nil || !st.IsDir() {
 		return nil, ErrIO
@@ -118,6 +128,11 @@ func publish(target string, files map[string][]byte, single bool) error {
 	if base == "." || base == string(os.PathSeparator) {
 		return ErrIO
 	}
+	release, e := PinPath(parent)
+	if e != nil {
+		return ErrIO
+	}
+	defer release()
 	// Resolve once, then publish relative to the pinned parent descriptor.
 	resolved, e := filepath.EvalSymlinks(parent)
 	if e != nil {
@@ -149,7 +164,7 @@ func publish(target string, files map[string][]byte, single bool) error {
 		return ErrIO
 	}
 	stage := ".ehbom-" + hex.EncodeToString(x[:])
-	if e = root.Mkdir(stage, 0700); e != nil {
+	if e = makeStage(root, stage); e != nil {
 		return ErrIO
 	}
 	pending := true
@@ -162,7 +177,11 @@ func publish(target string, files map[string][]byte, single bool) error {
 	if e != nil {
 		return ErrIO
 	}
-	defer tmp.Close()
+	defer func() {
+		if tmp != nil {
+			tmp.Close()
+		}
+	}()
 	for name, data := range files {
 		if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "." {
 			return ErrIO
@@ -175,20 +194,24 @@ func publish(target string, files map[string][]byte, single bool) error {
 	if e != nil {
 		return ErrIO
 	}
-	e = f.Sync()
+	e = syncDir(f)
 	ce := f.Close()
 	if e != nil || ce != nil {
 		return ErrIO
 	}
+	if e = tmp.Close(); e != nil {
+		return ErrIO
+	}
+	tmp = nil
 	from := stage
 	if single {
 		from = filepath.Join(stage, "output")
 	}
-	if e = exclusive(int(d.Fd()), from, base); e != nil {
+	if e = exclusive(d, from, base); e != nil {
 		return ErrIO
 	}
 	pending = false
-	if e = d.Sync(); e != nil {
+	if e = syncDir(d); e != nil {
 		return ErrCommitted
 	}
 	return nil

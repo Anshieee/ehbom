@@ -1,5 +1,7 @@
-//go:build !linux && !darwin
+//go:build !linux && !darwin && !windows
 
 package bundle
 
-func exclusive(fd int, old, to string) error { return ErrIO }
+import "os"
+
+func exclusive(parent *os.File, old, to string) error { return ErrIO }

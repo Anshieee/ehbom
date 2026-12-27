@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-15-intel, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -24,15 +24,23 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: runner.os != 'Windows'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           package-manager-cache: false
       - run: go mod download
       - name: Verify resources, test the engine and run CLI scenarios
+        if: runner.os != 'Windows'
         run: sh scripts/check.sh
         env:
           GOPROXY: 'off'
+      - name: Test native Windows history, repairs and publication
+        if: runner.os == 'Windows'
+        env:
+          CGO_ENABLED: '0'
+          GOPROXY: 'off'
+        run: go test -mod=readonly -count=1 ./...
       - name: Check for races
         if: runner.os == 'Linux'
         run: go test -race -count=1 ./internal/cli ./internal/repair ./pkg/engine

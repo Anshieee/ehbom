@@ -263,7 +263,7 @@ func Run(ctx context.Context, args []string, in io.Reader, out, stderr io.Writer
 		result = engine.Summary(r)
 	}
 	if !jsonMode && o.command == "version" {
-		if _, e := fmt.Fprintln(out, "ehbom", engine.Version, "(interactive CLI, batch fixes, CRA product)"); e != nil {
+		if _, e := fmt.Fprintln(out, "ehbom", engine.Version); e != nil {
 			return 2
 		}
 		return 0

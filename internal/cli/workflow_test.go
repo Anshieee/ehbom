@@ -1,4 +1,4 @@
-//go:build darwin || linux
+//go:build darwin || linux || windows
 
 package cli
 
@@ -6,9 +6,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -18,6 +21,12 @@ func interactiveHome(t *testing.T) []byte {
 	facts := read(t, "../../testdata/author-facts.json")
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("APPDATA", t.TempDir())
+	if runtime.GOOS == "windows" {
+		temp := t.TempDir()
+		t.Setenv("TMP", temp)
+		t.Setenv("TEMP", temp)
+	}
 	t.Chdir(t.TempDir())
 	writeTestFile(t, "author.json", src)
 	writeTestFile(t, "facts.json", facts)
@@ -68,7 +77,7 @@ func TestInteractiveRoundTrip(t *testing.T) {
 	}
 	for _, path := range []string{r.dir, r.bundlePath(), r.Revision, filepath.Join(r.dir, "record.json")} {
 		fi, e := os.Stat(path)
-		if e != nil || fi.Mode().Perm()&0077 != 0 {
+		if e != nil || runtime.GOOS != "windows" && fi.Mode().Perm()&0077 != 0 {
 			t.Fatal("permissions", e)
 		}
 	}
@@ -162,13 +171,17 @@ func TestHistoryRecheckBeforeWriting(t *testing.T) {
 			case "record":
 				writeTestFile(t, filepath.Join(r.dir, "record.json"), []byte("{}"))
 			case "symlink":
-				if os.Rename(r.Revision, "moved") != nil || os.Symlink("moved", r.Revision) != nil {
-					t.Fatal("fixture")
+				if err := os.Rename(r.Revision, "moved"); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink("moved", r.Revision); err != nil {
+					if runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(1314)) {
+						t.Skip("symlink privilege unavailable")
+					}
+					t.Fatal(err)
 				}
 			case "directory":
-				if os.Chmod(r.dir, 0755) != nil {
-					t.Fatal("chmod")
-				}
+				exposeDirectory(t, r.dir)
 			case "locked":
 				j, err := openJournal(false)
 				if err != nil {

@@ -1,13 +1,16 @@
-//go:build darwin || linux
+//go:build darwin || linux || windows
 
 package bundle
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 )
 
@@ -35,7 +38,7 @@ func TestExclusive(t *testing.T) {
 		t.Fatal("size")
 	}
 	st, e := os.Stat(name)
-	if e != nil || st.Mode().Perm()&0077 != 0 {
+	if e != nil || runtime.GOOS != "windows" && st.Mode().Perm()&0077 != 0 {
 		t.Fatal("public file")
 	}
 	if SaveBundle(filepath.Join(d, "invalid"), map[string][]byte{"../outside": []byte("oops")}) == nil {
@@ -46,12 +49,17 @@ func TestExclusive(t *testing.T) {
 		t.Fatal("left partial output")
 	}
 	link := filepath.Join(d, "link")
-	if os.Symlink(name, link) != nil {
-		t.Fatal("setup")
-	}
-	if _, e = File(link, 3); e == nil || Save(link, []byte("two")) == nil {
-		t.Fatal("symlink")
-	}
+	t.Run("symlink", func(t *testing.T) {
+		if err := os.Symlink(name, link); err != nil {
+			if runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(1314)) {
+				t.Skip("symlink privilege unavailable")
+			}
+			t.Fatal(err)
+		}
+		if _, e := File(link, 3); e == nil || Save(link, []byte("two")) == nil {
+			t.Fatal("symlink")
+		}
+	})
 	if _, e = Load(d); e == nil {
 		t.Fatal("unknown bundle members")
 	}
