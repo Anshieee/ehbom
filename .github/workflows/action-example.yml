@@ -1,0 +1,68 @@
+name: Check a sample SBOM with ehbom-action
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/action-example.yml
+      - testdata/author.json
+  pull_request:
+    paths:
+      - .github/workflows/action-example.yml
+      - testdata/author.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the document format
+        id: format
+        uses: EmbedHarbor/ehbom-action@8edb33a74b8f41a021b02c8747e71f09e2bc4a92
+        with:
+          sbom: testdata/author.json
+          profile: format
+      - name: Expect the default gate to reject this incomplete sample
+        id: enforce
+        continue-on-error: true
+        uses: EmbedHarbor/ehbom-action@8edb33a74b8f41a021b02c8747e71f09e2bc4a92
+        with:
+          sbom: testdata/author.json
+      - name: Review all profiles without failing on BLOCK
+        id: review
+        uses: EmbedHarbor/ehbom-action@8edb33a74b8f41a021b02c8747e71f09e2bc4a92
+        with:
+          sbom: testdata/author.json
+          profile: all
+          fail-on-block: 'false'
+          sarif: 'true'
+      - name: Assert decisions, private output locations and unchanged input
+        env:
+          FORMAT_GATE: ${{ steps.format.outputs.gate }}
+          FORMAT_SARIF: ${{ steps.format.outputs.sarif-path }}
+          DEFAULT_OUTCOME: ${{ steps.enforce.outcome }}
+          GATE: ${{ steps.review.outputs.gate }}
+          CODE: ${{ steps.review.outputs.exit-code }}
+          REPORT: ${{ steps.review.outputs.report-path }}
+          SARIF: ${{ steps.review.outputs.sarif-path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$FORMAT_GATE" = ALLOW
+          test -z "$FORMAT_SARIF"
+          test "$DEFAULT_OUTCOME" = failure
+          test "$GATE" = BLOCK
+          test "$CODE" = 1
+          for output in "$REPORT" "$SARIF"; do
+            [[ "$(realpath -e "$output")" == "$RUNNER_TEMP/"* ]]
+            test -s "$output"
+          done
+          jq -e '.exitCode == 1 and .gate == "BLOCK" and .checks.FAILED == 9 and (has("assessment") | not)' "$REPORT" >/dev/null
+          jq -e '.version == "2.1.0" and any(.runs[].results[]; .ruleId == "cra/CRA-003")' "$SARIF" >/dev/null
+          git diff --exit-code --quiet -- testdata/author.json

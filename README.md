@@ -113,6 +113,19 @@ Treat a nonzero exit as a reason to stop and inspect the result. Use [plan, prev
 
 Every command has its own help, for example `./ehbom fix --help`.
 
+### GitHub Actions
+
+Add the [official ehbom action](https://github.com/EmbedHarbor/ehbom-action) after checkout in a read-only job. Replace the sample path with your SBOM.
+
+```yaml
+- uses: EmbedHarbor/ehbom-action@8edb33a74b8f41a021b02c8747e71f09e2bc4a92
+  with:
+    sbom: testdata/author.json
+    profile: all
+```
+
+This example deliberately fails on the incomplete sample. Use `profile: format` to check its structure alone. The [working example](.github/workflows/action-example.yml) demonstrates both outcomes, advisory mode and local JSON and SARIF reports. The action downloads a pinned CLI archive and validates the file on the runner. It does not upload the SBOM or the reports.
+
 ## For teams
 
 When a product has multiple releases, [track SBOM revisions across releases](https://embedharbor.com/solutions/sbom-lifecycle-management/?utm_source=github&utm_medium=referral&utm_campaign=ehbom&utm_content=readme_teams) with EmbedHarbor. The CLI works independently and never sends files to this service.
@@ -121,7 +134,7 @@ When a product has multiple releases, [track SBOM revisions across releases](htt
 
 [Pick a good first issue](https://github.com/EmbedHarbor/ehbom/labels/good%20first%20issue). A useful first contribution is a small synthetic example that exposes an ambiguous diagnostic. Include the command you ran, the actual result and the relevant specification section. [Ask a question](https://github.com/EmbedHarbor/ehbom/discussions), [report a bug](https://github.com/EmbedHarbor/ehbom/issues/new/choose) or read the [roadmap](docs/roadmap.md).
 
-- [Contributing and tests](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md)
+- [Changelog](CHANGELOG.md) · [Contributing and tests](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md)
 - [Report a vulnerability privately](SECURITY.md) · [Build release archives](docs/releasing.md)
 
 ## License
