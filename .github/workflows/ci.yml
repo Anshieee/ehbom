@@ -41,6 +41,15 @@ jobs:
           CGO_ENABLED: '0'
           GOPROXY: 'off'
         run: go test -mod=readonly -count=1 ./...
+      - name: Exercise the Windows guided repair and undo workflow
+        if: runner.os == 'Windows'
+        env:
+          CGO_ENABLED: '0'
+          GOPROXY: 'off'
+        run: |
+          go build -mod=readonly -trimpath -o ehbom.exe ./cmd/ehbom
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./conformance/allow.ps1 ./ehbom.exe
       - name: Check for races
         if: runner.os == 'Linux'
         run: go test -race -count=1 ./internal/cli ./internal/repair ./pkg/engine

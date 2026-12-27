@@ -93,7 +93,7 @@ func Load(dir string) (map[string][]byte, error) {
 	return m, nil
 }
 func write(dir *os.Root, name string, b []byte) error {
-	f, e := dir.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	f, e := newFile(dir, name)
 	if e != nil {
 		return ErrIO
 	}
@@ -113,6 +113,34 @@ func write(dir *os.Root, name string, b []byte) error {
 	if e != nil || !bytes.Equal(v, b) {
 		return ErrIO
 	}
+	return nil
+}
+
+// Close all staging handles before the rename, as Windows denies moves of open directories.
+func writeStage(root *os.Root, stage string, files map[string][]byte) error {
+	tmp, e := root.OpenRoot(stage)
+	if e != nil {
+		return ErrIO
+	}
+	defer tmp.Close()
+	for name, data := range files {
+		if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "." {
+			return ErrIO
+		}
+		if e = write(tmp, name, data); e != nil {
+			return e
+		}
+	}
+	f, e := tmp.Open(".")
+	if e != nil {
+		return ErrIO
+	}
+	e = syncDir(f)
+	ce := f.Close()
+	if e != nil || ce != nil {
+		return ErrIO
+	}
+
 	return nil
 }
 
@@ -173,36 +201,9 @@ func publish(target string, files map[string][]byte, single bool) error {
 			_ = root.RemoveAll(stage)
 		}
 	}()
-	tmp, e := root.OpenRoot(stage)
-	if e != nil {
-		return ErrIO
+	if e = writeStage(root, stage, files); e != nil {
+		return e
 	}
-	defer func() {
-		if tmp != nil {
-			tmp.Close()
-		}
-	}()
-	for name, data := range files {
-		if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "." {
-			return ErrIO
-		}
-		if e = write(tmp, name, data); e != nil {
-			return e
-		}
-	}
-	f, e := tmp.Open(".")
-	if e != nil {
-		return ErrIO
-	}
-	e = syncDir(f)
-	ce := f.Close()
-	if e != nil || ce != nil {
-		return ErrIO
-	}
-	if e = tmp.Close(); e != nil {
-		return ErrIO
-	}
-	tmp = nil
 	from := stage
 	if single {
 		from = filepath.Join(stage, "output")

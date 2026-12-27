@@ -12,10 +12,10 @@ import (
 // Use the extended-length spelling for Win32 APIs after validating the
 // ordinary absolute drive path. Device, stream and network names are rejected.
 func nativePath(path string) (*uint16, error) {
-	if !filepath.IsAbs(path) || len(filepath.VolumeName(path)) != 2 || path[1] != ':' {
+	if len(path) < 3 || !filepath.IsAbs(path) || len(filepath.VolumeName(path)) != 2 || path[1] != ':' {
 		return nil, ErrIO
 	}
-	if len(path) > 3 && !filepath.IsLocal(path[3:]) {
+	if strings.HasSuffix(path, " ") || strings.HasSuffix(path, ".") || len(path) > 3 && !filepath.IsLocal(path[3:]) {
 		return nil, ErrIO
 	}
 	return windows.UTF16PtrFromString(`\\?\` + path)
@@ -43,10 +43,6 @@ func PinPath(path string) (func(), error) {
 		if part == "" {
 			continue
 		}
-		if strings.HasSuffix(part, " ") || strings.HasSuffix(part, ".") {
-			release()
-			return nil, ErrIO
-		}
 		dir = filepath.Join(dir, part)
 		p, err := nativePath(dir)
 		if err != nil {
@@ -70,6 +66,46 @@ func PinPath(path string) (func(), error) {
 	return release, nil
 }
 
+// Specify the owner explicitly even under elevated tokens where Windows
+// may otherwise choose the Administrators group as the default owner.
+func privateAttributes(inheritance string) (*windows.SecurityAttributes, error) {
+	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return nil, err
+	}
+	sid := user.User.Sid.String()
+	sd, err := windows.SecurityDescriptorFromString("O:" + sid + "D:P(A;" + inheritance + ";FA;;;" + sid + ")")
+	if err != nil {
+		return nil, err
+	}
+	sa := windows.SecurityAttributes{SecurityDescriptor: sd}
+	sa.Length = uint32(unsafe.Sizeof(sa))
+	return &sa, nil
+}
+
+func newFile(root *os.Root, name string) (*os.File, error) {
+	// Pin the stage while using CreateFile to apply the descriptor atomically.
+	release, err := PinPath(root.Name())
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	path := filepath.Join(root.Name(), name)
+	p, err := nativePath(path)
+	if err != nil {
+		return nil, err
+	}
+	sa, err := privateAttributes("")
+	if err != nil {
+		return nil, err
+	}
+	h, err := windows.CreateFile(p, windows.GENERIC_WRITE, 0, sa, windows.CREATE_NEW, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return nil, err
+	}
+	return os.NewFile(uintptr(h), path), nil
+}
+
 // MkdirPrivate sets a protected, inheritable user-only ACL at creation.
 // Windows ignores the group/other mode bits supplied to os.Mkdir.
 func MkdirPrivate(path string) error {
@@ -82,18 +118,11 @@ func MkdirPrivate(path string) error {
 	if err != nil {
 		return err
 	}
-	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	sa, err := privateAttributes("OICI")
 	if err != nil {
 		return err
 	}
-	sid := user.User.Sid.String()
-	sd, err := windows.SecurityDescriptorFromString("O:" + sid + "D:P(A;OICI;FA;;;" + sid + ")")
-	if err != nil {
-		return err
-	}
-	sa := windows.SecurityAttributes{SecurityDescriptor: sd}
-	sa.Length = uint32(unsafe.Sizeof(sa))
-	if err := windows.CreateDirectory(p, &sa); err != nil {
+	if err := windows.CreateDirectory(p, sa); err != nil {
 		return err
 	}
 	if !Private(path) {
